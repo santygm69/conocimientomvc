@@ -1,0 +1,798 @@
+-- =========================================================================
+-- SECCIÓN 1: CREACIÓN DE LA BASE DE DATOS Y TABLAS
+-- =========================================================================
+
+CREATE DATABASE IF NOT EXISTS DBventasRopaNathala;
+USE DBventasRopaNathala;
+
+-- 1. DISEÑADORES
+CREATE TABLE disenadores(
+    id_disenador INT AUTO_INCREMENT PRIMARY KEY,
+    nombres VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    especialidad VARCHAR(100),
+    formacion_academica VARCHAR(200),
+    anios_experiencia INT,
+    estilo_caracteristico VARCHAR(200),
+    reconocimientos TEXT
+);
+
+-- 2. MATERIALES
+CREATE TABLE materiales(
+    id_material INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(30) UNIQUE NOT NULL,
+    tipo VARCHAR(50),
+    nombre VARCHAR(100),
+    descripcion TEXT,
+    composicion VARCHAR(200),
+    origen VARCHAR(100),
+    proveedor VARCHAR(100),
+    unidad_medida VARCHAR(30),
+    precio_unitario DECIMAL(10,2),
+    tiempo_abastecimiento INT,
+    stock_minimo INT
+);
+
+-- 3. TALLAS
+CREATE TABLE tallas(
+    id_talla INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_talla VARCHAR(20) UNIQUE
+);
+
+-- 4. COLORES
+CREATE TABLE colores(
+    id_color INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_color VARCHAR(50) UNIQUE
+);
+
+-- 5. TALLERES
+CREATE TABLE talleres(
+    id_taller INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(30) UNIQUE,
+    nombre VARCHAR(150),
+    direccion VARCHAR(200),
+    telefono VARCHAR(50),
+    correo VARCHAR(100),
+    contacto_principal VARCHAR(100),
+    especialidad VARCHAR(100),
+    capacidad_produccion INT,
+    calidad_habitual VARCHAR(50),
+    condiciones_contractuales TEXT
+);
+
+-- 6. TIENDAS
+CREATE TABLE tiendas(
+    id_tienda INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(30) UNIQUE,
+    nombre VARCHAR(100),
+    ubicacion VARCHAR(150),
+    tamanio DECIMAL(10,2),
+    fecha_apertura DATE,
+    horario VARCHAR(100),
+    responsable VARCHAR(100),
+    numero_empleados INT,
+    ventas_promedio DECIMAL(12,2),
+    capacidad_almacenamiento INT
+);
+
+-- 7. CLIENTES
+CREATE TABLE clientes(
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    documento VARCHAR(30) UNIQUE,
+    nombre VARCHAR(100),
+    telefono VARCHAR(30),
+    correo VARCHAR(100)
+);
+
+-- 8. COLECCIONES
+CREATE TABLE colecciones(
+    id_coleccion INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    temporada VARCHAR(50),
+    anio INT,
+    concepto_creativo TEXT,
+    segmento_objetivo VARCHAR(100),
+    fecha_lanzamiento DATE,
+    responsable_creativo VARCHAR(100),
+    estado VARCHAR(50),
+    id_disenador INT,
+    FOREIGN KEY (id_disenador) REFERENCES disenadores(id_disenador) ON DELETE SET NULL
+);
+
+-- 9. PRENDAS
+CREATE TABLE prendas(
+    id_prenda INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(30) UNIQUE NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    categoria VARCHAR(50),
+    linea VARCHAR(50),
+    temporada VARCHAR(50),
+    descripcion TEXT,
+    precio_venta DECIMAL(12,2),
+    id_disenador INT,
+    FOREIGN KEY (id_disenador) REFERENCES disenadores(id_disenador) ON DELETE SET NULL
+);
+
+-- 10. RELACIÓN PRENDA-MATERIAL
+CREATE TABLE prenda_material(
+    id_prenda_material INT AUTO_INCREMENT PRIMARY KEY,
+    id_prenda INT,
+    id_material INT,
+    cantidad DECIMAL(10,2),
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda) ON DELETE CASCADE,
+    FOREIGN KEY(id_material) REFERENCES materiales(id_material) ON DELETE CASCADE
+);
+
+-- 11. PRENDA - TALLA
+CREATE TABLE prenda_talla(
+    id_prenda INT,
+    id_talla INT,
+    PRIMARY KEY(id_prenda, id_talla),
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda) ON DELETE CASCADE,
+    FOREIGN KEY(id_talla) REFERENCES tallas(id_talla) ON DELETE CASCADE
+);
+
+-- 12. PRENDA - COLOR
+CREATE TABLE prenda_color(
+    id_prenda INT,
+    id_color INT,
+    PRIMARY KEY(id_prenda, id_color),
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda) ON DELETE CASCADE,
+    FOREIGN KEY(id_color) REFERENCES colores(id_color) ON DELETE CASCADE
+);
+
+-- 13. PATRONES
+CREATE TABLE patrones(
+    id_patron INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(30) UNIQUE,
+    id_prenda INT,
+    version VARCHAR(20),
+    descripcion TEXT,
+    archivo_digital VARCHAR(255),
+    fecha_creacion DATE,
+    modificaciones TEXT,
+    observaciones TEXT,
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda) ON DELETE CASCADE
+);
+
+-- 14. ORDENES DE PRODUCCION
+CREATE TABLE ordenes_produccion(
+    id_orden INT AUTO_INCREMENT PRIMARY KEY,
+    numero_orden VARCHAR(30) UNIQUE,
+    fecha DATE,
+    id_coleccion INT,
+    id_taller INT,
+    fecha_requerida DATE,
+    prioridad VARCHAR(30),
+    estado VARCHAR(30),
+    FOREIGN KEY(id_coleccion) REFERENCES colecciones(id_coleccion),
+    FOREIGN KEY(id_taller) REFERENCES talleres(id_taller)
+);
+
+-- 15. DETALLE ORDEN
+CREATE TABLE detalle_orden(
+    id_detalle INT AUTO_INCREMENT PRIMARY KEY,
+    id_orden INT,
+    id_prenda INT,
+    talla VARCHAR(20),
+    color VARCHAR(50),
+    cantidad INT,
+    FOREIGN KEY(id_orden) REFERENCES ordenes_produccion(id_orden) ON DELETE CASCADE,
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda)
+);
+
+-- 16. CONTROL CALIDAD
+CREATE TABLE control_calidad(
+    id_control INT AUTO_INCREMENT PRIMARY KEY,
+    codigo_inspeccion VARCHAR(30),
+    id_orden INT,
+    fecha DATE,
+    inspector VARCHAR(100),
+    aspectos_evaluados TEXT,
+    defectos TEXT,
+    porcentaje_rechazo DECIMAL(5,2),
+    decision_final VARCHAR(50),
+    FOREIGN KEY(id_orden) REFERENCES ordenes_produccion(id_orden) ON DELETE CASCADE
+);
+
+-- 17. INVENTARIO TIENDA
+CREATE TABLE inventario_tienda(
+    id_inventario INT AUTO_INCREMENT PRIMARY KEY,
+    id_tienda INT,
+    id_prenda INT,
+    id_talla INT,
+    id_color INT,
+    cantidad INT,
+    ubicacion_tienda VARCHAR(100),
+    precio_actual DECIMAL(12,2),
+    fecha_reposicion DATE,
+    FOREIGN KEY(id_tienda) REFERENCES tiendas(id_tienda) ON DELETE CASCADE,
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda),
+    FOREIGN KEY(id_talla) REFERENCES tallas(id_talla),
+    FOREIGN KEY(id_color) REFERENCES colores(id_color)
+);
+
+-- 18. VENTAS
+CREATE TABLE ventas(
+    id_venta INT AUTO_INCREMENT PRIMARY KEY,
+    numero_transaccion VARCHAR(30) UNIQUE,
+    fecha_hora DATETIME,
+    id_tienda INT,
+    id_cliente INT NULL,
+    vendedor VARCHAR(100),
+    forma_pago VARCHAR(50),
+    total DECIMAL(12,2),
+    comprobante VARCHAR(50),
+    FOREIGN KEY(id_tienda) REFERENCES tiendas(id_tienda),
+    FOREIGN KEY(id_cliente) REFERENCES clientes(id_cliente) ON DELETE SET NULL
+);
+
+-- 19. DETALLE VENTA
+CREATE TABLE detalle_venta(
+    id_detalle_venta INT AUTO_INCREMENT PRIMARY KEY,
+    id_venta INT,
+    id_prenda INT,
+    id_talla INT,
+    id_color INT,
+    cantidad INT,
+    precio_unitario DECIMAL(12,2),
+    descuento DECIMAL(10,2),
+    FOREIGN KEY(id_venta) REFERENCES ventas(id_venta) ON DELETE CASCADE,
+    FOREIGN KEY(id_prenda) REFERENCES prendas(id_prenda),
+    FOREIGN KEY(id_talla) REFERENCES tallas(id_talla),
+    FOREIGN KEY(id_color) REFERENCES colores(id_color)
+);
+
+-- 20. AUDITORÍA DE MATERIALES
+CREATE TABLE MaterialesAuditoria (
+    AuditoriaID INT PRIMARY KEY AUTO_INCREMENT,
+    MaterialID INT,
+    Accion VARCHAR(20),
+    ValorAnterior VARCHAR(255),
+    ValorNuevo VARCHAR(255),
+    Usuario VARCHAR(50),
+    FechaHora DATETIME
+);
+
+CREATE TABLE Factura (
+    FacturaID INT AUTO_INCREMENT PRIMARY KEY,
+    NumeroFactura VARCHAR(30) UNIQUE NOT NULL,
+    FechaFactura DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    ClienteID INT NOT NULL,
+    OrdenID INT NOT NULL,
+
+    Subtotal DECIMAL(12,2) NOT NULL,
+    IVA DECIMAL(12,2) NOT NULL,
+    Total DECIMAL(12,2) NOT NULL,
+
+    MetodoPago VARCHAR(50),
+    EstadoFactura VARCHAR(30) DEFAULT 'Pendiente',
+    Observaciones TEXT,
+
+    FOREIGN KEY (ClienteID)
+        REFERENCES clientes(id_cliente),
+
+    FOREIGN KEY (OrdenID)
+        REFERENCES ordenes_produccion(id_orden)
+);
+CREATE TABLE Reportes (
+    ReporteID INT AUTO_INCREMENT PRIMARY KEY,
+    NombreReporte VARCHAR(150) NOT NULL,
+    TipoReporte ENUM(
+        'CLIENTES',
+        'DISENADORES',
+        'COLECCIONES',
+        'PRENDAS',
+        'MATERIALES',
+        'ORDENES',
+        'FACTURAS'
+    ) NOT NULL,
+    Formato ENUM(
+        'PDF',
+        'EXCEL'
+    ) NOT NULL,
+    FechaGeneracion DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UsuarioGenerador VARCHAR(100),
+    RutaArchivo VARCHAR(500),
+    Observaciones TEXT
+);
+ 	
+CREATE TABLE Assets (
+    AssetID INT AUTO_INCREMENT PRIMARY KEY,
+    NombreArchivo VARCHAR(255) NOT NULL,
+    TipoArchivo VARCHAR(50),
+    Categoria ENUM(
+        'LOGO',
+        'PRENDA',
+        'DISENADOR',
+        'COLECCION',
+        'MATERIAL',
+        'FACTURA',
+        'OTRO'
+    ) NOT NULL,
+    RutaArchivo VARCHAR(500) NOT NULL,
+    TamanoKB DECIMAL(10,2),
+    FechaCarga DATETIME DEFAULT CURRENT_TIMESTAMP,
+    Descripcion TEXT,
+    Estado ENUM(
+        'ACTIVO',
+        'INACTIVO'
+    ) DEFAULT 'ACTIVO'
+);
+
+CREATE TABLE AssetsPrenda (
+    AssetPrendaID INT AUTO_INCREMENT PRIMARY KEY,
+    AssetID INT NOT NULL,
+    PrendaID INT NOT NULL,
+
+    CONSTRAINT FK_AssetPrenda_Asset
+    FOREIGN KEY (AssetID)
+    REFERENCES Assets(AssetID),
+
+    CONSTRAINT FK_AssetPrenda_Prenda
+    FOREIGN KEY (PrendaID)
+    REFERENCES Prendas(PrendaID)
+);
+CREATE TABLE HistorialReportes (
+    HistorialID INT AUTO_INCREMENT PRIMARY KEY,
+    ReporteID INT NOT NULL,
+    FechaConsulta DATETIME DEFAULT CURRENT_TIMESTAMP,
+    Usuario VARCHAR(100),
+
+    CONSTRAINT FK_HistorialReportes
+    FOREIGN KEY (ReporteID)
+    REFERENCES Reportes(ReporteID)
+);
+
+-- 1. TABLA DESPACHOS
+CREATE TABLE IF NOT EXISTS despachos (
+    id_despacho INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    id_orden INT NOT NULL,
+    id_venta INT NULL,
+    direccion VARCHAR(200) NOT NULL,
+    pais VARCHAR(100) NOT NULL DEFAULT 'Colombia',
+    departamento VARCHAR(100) NOT NULL,
+    ciudad VARCHAR(100) NOT NULL,
+    observacion TEXT,
+    telefono VARCHAR(30) NOT NULL,
+    estado_despacho VARCHAR(40) NOT NULL DEFAULT 'Pendiente',
+    fecha_despacho DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_despacho_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente),
+    CONSTRAINT fk_despacho_orden FOREIGN KEY (id_orden) REFERENCES ordenes_produccion(id_orden),
+    CONSTRAINT fk_despacho_venta FOREIGN KEY (id_venta) REFERENCES ventas(id_venta) ON DELETE SET NULL
+);
+
+-- Columna estado en detalle_venta ('pendiente de pago' / 'pagado')
+ALTER TABLE detalle_venta
+ADD COLUMN estado VARCHAR(30) NOT NULL DEFAULT 'pendiente de pago';
+-- =========================================================================
+-- SECCIÓN 2: CREACIÓN DE ÍNDICES
+-- =========================================================================
+
+CREATE INDEX idx_prenda_nombre ON prendas(nombre);
+CREATE INDEX idx_prenda_categoria ON prendas(categoria);
+CREATE INDEX idx_prenda_linea ON prendas(linea);
+CREATE INDEX idx_material_nombre ON materiales(nombre);
+CREATE INDEX idx_cliente_nombre ON clientes(nombre);
+CREATE INDEX idx_tienda_nombre ON tiendas(nombre);
+CREATE INDEX idx_venta_fecha ON ventas(fecha_hora);
+CREATE INDEX idx_prenda_categoria_linea ON prendas(categoria, linea);
+CREATE INDEX idx_venta_fecha_tienda ON ventas(fecha_hora, id_tienda);
+CREATE INDEX idx_inventario_busqueda ON inventario_tienda(id_prenda, id_talla, id_color);
+
+
+-- =========================================================================
+-- SECCIÓN 3: INSERCIÓN DE DATOS (SEED DATA)
+-- =========================================================================
+
+INSERT INTO disenadores (nombres, apellidos, especialidad, formacion_academica, anios_experiencia, estilo_caracteristico, reconocimientos) VALUES
+('Ana', 'Martinez', 'Alta Costura', 'Diseño de Moda', 12, 'Elegancia Moderna', 'Premio Nacional Moda'),
+('Carlos', 'Gomez', 'Moda Casual', 'Diseño Textil', 8, 'Minimalista', 'Diseñador Revelación'),
+('Laura', 'Ramirez', 'Moda Deportiva', 'Diseño Industrial', 10, 'Innovador', 'Fashion Week'),
+('Andres', 'Lopez', 'Moda Formal', 'Diseño de Moda', 15, 'Clásico', 'Premio Internacional'),
+('Paula', 'Morales', 'Moda Juvenil', 'Diseño Textil', 6, 'Creativa', 'Mención de Honor'),
+('Diana', 'Vargas', 'Moda Sostenible', 'Diseño Ambiental', 7, 'Eco Fashion', 'Premio Verde'),
+('Julian', 'Torres', 'Street Wear', 'Diseño de Moda', 9, 'Urbano', 'Fashion Urban'),
+('Natalia', 'Castro', 'Moda Ejecutiva', 'Diseño Textil', 13, 'Ejecutiva', 'Reconocimiento Empresarial'),
+('Felipe', 'Rojas', 'Moda Masculina', 'Diseño de Moda', 11, 'Contemporáneo', 'Premio Tendencias'),
+('Tatiana', 'Mejia', 'Moda Femenina', 'Diseño Textil', 14, 'Romántico', 'Fashion Awards');
+
+INSERT INTO colecciones (nombre, temporada, anio, concepto_creativo, segmento_objetivo, fecha_lanzamiento, responsable_creativo, estado, id_disenador) VALUES
+('Urban Style', 'Primavera-Verano', 2025, 'Moda urbana', 'Jovenes', '2025-02-10', 'Ana Martinez', 'Activa', 1),
+('Executive Line', 'Otoño-Invierno', 2025, 'Línea ejecutiva', 'Profesionales', '2025-08-15', 'Carlos Gomez', 'Activa', 2),
+('Sport Elite', 'Primavera-Verano', 2025, 'Ropa deportiva', 'Deportistas', '2025-03-20', 'Laura Ramirez', 'Activa', 3),
+('Classic Men', 'Otoño-Invierno', 2025, 'Moda masculina', 'Hombres', '2025-09-05', 'Andres Lopez', 'Activa', 4),
+('Youth Trend', 'Primavera-Verano', 2025, 'Moda juvenil', 'Adolescentes', '2025-04-10', 'Paula Morales', 'Activa', 5),
+('Eco Fashion', 'Primavera-Verano', 2025, 'Materiales sostenibles', 'Todo público', '2025-05-11', 'Diana Vargas', 'Activa', 6),
+('Street Vibes', 'Otoño-Invierno', 2025, 'Moda callejera', 'Jóvenes', '2025-09-01', 'Julian Torres', 'Activa', 7),
+('Business Woman', 'Otoño-Invierno', 2025, 'Moda ejecutiva femenina', 'Mujeres', '2025-10-10', 'Natalia Castro', 'Activa', 8),
+('Gentleman', 'Primavera-Verano', 2025, 'Caballero moderno', 'Hombres', '2025-06-12', 'Felipe Rojas', 'Activa', 9),
+('Romance', 'Primavera-Verano', 2025, 'Moda femenina elegante', 'Mujeres', '2025-07-21', 'Tatiana Mejia', 'Activa', 10);
+
+INSERT INTO prendas (codigo, nombre, categoria, linea, temporada, descripcion, precio_venta, id_disenador) VALUES
+('PR001', 'Vestido Elegance', 'Vestido', 'Formal', 'PV2025', 'Vestido elegante', 250000, 1),
+('PR002', 'Camisa Executive', 'Camisa', 'Formal', 'OI2025', 'Camisa oficina', 120000, 2),
+('PR003', 'Sudadera Runner', 'Sudadera', 'Deportiva', 'PV2025', 'Sudadera deportiva', 140000, 3),
+('PR004', 'Pantalon Classic', 'Pantalon', 'Formal', 'OI2025', 'Pantalón clásico', 180000, 4),
+('PR005', 'Chaqueta Trend', 'Chaqueta', 'Casual', 'PV2025', 'Chaqueta juvenil', 220000, 5),
+('PR006', 'Blusa Eco', 'Blusa', 'Casual', 'PV2025', 'Blusa sostenible', 160000, 6),
+('PR007', 'Hoodie Street', 'Hoodie', 'Casual', 'OI2025', 'Hoodie urbano', 190000, 7),
+('PR008', 'Falda Business', 'Falda', 'Formal', 'OI2025', 'Falda ejecutiva', 170000, 8),
+('PR009', 'Camisa Gentleman', 'Camisa', 'Formal', 'PV2025', 'Camisa premium', 150000, 9),
+('PR010', 'Vestido Romance', 'Vestido', 'Formal', 'PV2025', 'Vestido femenino', 290000, 10);
+
+INSERT INTO materiales (codigo, tipo, nombre, descripcion, composicion, origen, proveedor, unidad_medida, precio_unitario, tiempo_abastecimiento, stock_minimo) VALUES
+('MAT001', 'Tela', 'Algodon', 'Tela algodón', '100% Algodon', 'Colombia', 'Textiles SAS', 'Metro', 25000, 3, 100),
+('MAT002', 'Tela', 'Lino', 'Tela lino', '100% Lino', 'Peru', 'TecnoTextil', 'Metro', 30000, 5, 120),
+('MAT003', 'Tela', 'Poliester', 'Tela poliéster', '100% Poliester', 'China', 'GlobalTextil', 'Metro', 15000, 7, 200),
+('MAT004', 'Boton', 'Boton Negro', 'Botón plástico', 'ABS', 'Colombia', 'Botones SAS', 'Unidad', 500, 2, 1000),
+('MAT005', 'Cierre', 'Cierre Metalico', 'Cierre metálico', 'Metal', 'México', 'Cierres SA', 'Unidad', 3000, 4, 200),
+('MAT006', 'Tela', 'Denim', 'Tela jean', 'Denim', 'Colombia', 'Jeans SAS', 'Metro', 28000, 4, 150),
+('MAT007', 'Tela', 'Licra', 'Tela elástica', 'Licra', 'Brasil', 'Stretch SAS', 'Metro', 22000, 6, 120),
+('MAT008', 'Boton', 'Boton Dorado', 'Botón lujo', 'Metal', 'Italia', 'Luxury Parts', 'Unidad', 1200, 10, 500),
+('MAT009', 'Tela', 'Seda', 'Tela fina', 'Seda', 'China', 'Silk Fashion', 'Metro', 45000, 9, 80),
+('MAT010', 'Tela', 'Lana', 'Tela cálida', 'Lana', 'Argentina', 'Lanas SA', 'Metro', 35000, 7, 100);
+
+INSERT INTO prenda_material(id_prenda, id_material, cantidad) VALUES
+(1,9,4), (2,1,2), (3,7,3), (4,10,2), (5,6,4),
+(6,1,2), (7,3,3), (8,2,2), (9,1,2), (10,9,5);
+
+INSERT INTO tallas(nombre_talla) VALUES ('XS'), ('S'), ('M'), ('L'), ('XL'), ('XXL');
+
+INSERT INTO colores(nombre_color) VALUES ('Negro'), ('Blanco'), ('Azul'), ('Rojo'), ('Verde'), ('Gris'), ('Beige'), ('Rosado'), ('Cafe'), ('Amarillo');
+
+INSERT INTO prenda_talla VALUES
+(1,2),(1,3),(1,4), (2,2),(2,3),(2,4), (3,3),(3,4),(3,5), (4,3),(4,4), (5,2),(5,3),
+(6,2),(6,3), (7,3),(7,4), (8,2),(8,3), (9,3), (10,2);
+
+INSERT INTO prenda_color VALUES
+(1,1),(1,4), (2,1),(2,2), (3,3),(3,6), (4,1),(4,9), (5,3),(5,1),
+(6,5),(6,2), (7,1),(7,6), (8,1),(8,8), (9,2), (10,4);
+
+INSERT INTO patrones (codigo, id_prenda, version, descripcion, archivo_digital, fecha_creacion, modificaciones, observaciones) VALUES
+('PAT001',1,'1.0','Vestido','vestido.pdf','2025-01-01','Ninguna','Ok'),
+('PAT002',2,'1.0','Camisa','camisa.pdf','2025-01-05','Ninguna','Ok'),
+('PAT003',3,'1.0','Sudadera','sudadera.pdf','2025-01-10','Ninguna','Ok'),
+('PAT004',4,'1.0','Pantalon','pantalon.pdf','2025-01-12','Ninguna','Ok'),
+('PAT005',5,'1.0','Chaqueta','chaqueta.pdf','2025-01-15','Ninguna','Ok'),
+('PAT006',6,'1.0','Blusa','blusa.pdf','2025-01-18','Ninguna','Ok'),
+('PAT007',7,'1.0','Hoodie','hoodie.pdf','2025-01-20','Ninguna','Ok'),
+('PAT008',8,'1.0','Falda','falda.pdf','2025-01-22','Ninguna','Ok'),
+('PAT009',9,'1.0','Camisa','camisa2.pdf','2025-01-25','Ninguna','Ok'),
+('PAT010',10,'1.0','Vestido','vestido2.pdf','2025-01-28','Ninguna','Ok');
+
+INSERT INTO talleres (codigo, nombre, direccion, telefono, correo, contacto_principal, especialidad, capacidad_produccion, calidad_habitual, condiciones_contractuales) VALUES
+('T001','Confecciones Uno','Medellin','3001111111','t1@fashion.com','Juan Perez','Formal',1000,'Alta','Contrato anual'),
+('T002','Confecciones Dos','Bogota','3002222222','t2@fashion.com','Carlos Diaz','Casual',900,'Alta','Contrato anual'),
+('T003','Confecciones Tres','Cali','3003333333','t3@fashion.com','Laura Ruiz','Deportiva',800,'Media','Contrato anual'),
+('T004','Confecciones Cuatro','Barranquilla','3004444444','t4@fashion.com','Diego Lopez','Formal',1000,'Alta','Contrato anual'),
+('T005','Confecciones Cinco','Bucaramanga','3005555555','t5@fashion.com','Ana Gil','Juvenil',900,'Alta','Contrato anual'),
+('T006','Confecciones Seis','Medellin','3006666666','t6@fashion.com','Julian Toro','Casual',700,'Media','Contrato anual'),
+('T007','Confecciones Siete','Bogota','3007777777','t7@fashion.com','Natalia Mesa','Sport',750,'Alta','Contrato anual'),
+('T008','Confecciones Ocho','Cali','3008888888','t8@fashion.com','Andres Rios','Formal',850,'Alta','Contrato anual'),
+('T009','Confecciones Nueve','Cartagena','3009999999','t9@fashion.com','Luis Lara','Casual',650,'Media','Contrato anual'),
+('T010','Confecciones Diez','Pereira','3010000000','t10@fashion.com','Maria Lopez','Premium',900,'Alta','Contrato anual');
+
+INSERT INTO ordenes_produccion (numero_orden, fecha, id_coleccion, id_taller, fecha_requerida, prioridad, estado) VALUES
+('OP001','2025-01-10',1,1,'2025-02-01','Alta','Finalizada'),
+('OP002','2025-01-15',2,2,'2025-02-10','Media','Produccion'),
+('OP003','2025-01-20',3,3,'2025-02-15','Alta','Produccion'),
+('OP004','2025-01-25',4,4,'2025-02-20','Alta','Pendiente'),
+('OP005','2025-02-01',5,5,'2025-03-01','Media','Produccion'),
+('OP006','2025-02-05',6,6,'2025-03-05','Baja','Pendiente'),
+('OP007','2025-02-10',7,7,'2025-03-10','Alta','Produccion'),
+('OP008','2025-02-15',8,8,'2025-03-15','Media','Pendiente'),
+('OP009','2025-02-20',9,9,'2025-03-20','Alta','Produccion'),
+('OP010','2025-02-25',10,10,'2025-03-25','Alta','Finalizada');
+
+INSERT INTO detalle_orden (id_orden, id_prenda, talla, color, cantidad) VALUES
+(1,1,'M','Negro',100), (2,2,'L','Blanco',120), (3,3,'M','Azul',130), (4,4,'L','Negro',80), (5,5,'M','Azul',70),
+(6,6,'S','Verde',90), (7,7,'L','Negro',110), (8,8,'M','Rosado',60), (9,9,'L','Blanco',150), (10,10,'M','Rojo',95);
+
+INSERT INTO control_calidad (codigo_inspeccion, id_orden, fecha, inspector, aspectos_evaluados, defectos, porcentaje_rechazo, decision_final) VALUES
+('CC001',1,'2025-02-01','Inspector1','Costuras','Ninguno',1,'Aprobado'),
+('CC002',2,'2025-02-05','Inspector2','Color','Leve',2,'Aprobado'),
+('CC003',3,'2025-02-10','Inspector3','Dimensiones','Ninguno',1,'Aprobado'),
+('CC004',4,'2025-02-15','Inspector4','Acabados','Menor',3,'Aprobado'),
+('CC005',5,'2025-02-20','Inspector5','Costuras','Ninguno',1,'Aprobado'),
+('CC006',6,'2025-02-25','Inspector6','Color','Leve',2,'Aprobado'),
+('CC007',7,'2025-03-01','Inspector7','Acabados','Ninguno',1,'Aprobado'),
+('CC008',8,'2025-03-05','Inspector8','Costuras','Leve',2,'Aprobado'),
+('CC009',9,'2025-03-10','Inspector9','Dimensiones','Ninguno',1,'Aprobado'),
+('CC010',10,'2025-03-15','Inspector10','General','Ninguno',1,'Aprobado');
+
+INSERT INTO tiendas (codigo, nombre, ubicacion, tamanio, fecha_apertura, horario, responsable, numero_empleados, ventas_promedio, capacidad_almacenamiento) VALUES
+('S001','Fashion Medellin','Medellin',500,'2020-01-01','8-8','Juan Perez',20,50000000,5000),
+('S002','Fashion Bogota','Bogota',600,'2020-01-01','8-8','Maria Diaz',25,60000000,5500),
+('S003','Fashion Cali','Cali',450,'2020-01-01','8-8','Luis Ruiz',18,45000000,4500),
+('S004','Fashion Barranquilla','Barranquilla',400,'2020-01-01','8-8','Ana Torres',15,40000000,4000),
+('S005','Fashion Cartagena','Cartagena',350,'2020-01-01','8-8','Carlos Gil',15,35000000,3500),
+('S006','Fashion Pereira','Pereira',300,'2020-01-01','8-8','Laura Mesa',12,30000000,3000),
+('S007','Fashion Bucaramanga','Bucaramanga',420,'2020-01-01','8-8','Mario Rios',16,42000000,4200),
+('S008','Fashion Manizales','Manizales',280,'2020-01-01','8-8','Sara Diaz',10,28000000,2800),
+('S009','Fashion Ibague','Ibague',260,'2020-01-01','8-8','David Ocampo',10,26000000,2600),
+('S010','Fashion Armenia','Armenia',240,'2020-01-01','8-8','Natalia Restrepo',8,24000000,2400);
+
+INSERT INTO clientes (documento, nombre, telefono, correo) VALUES
+('1001','Carlos Perez','3101111111','c1@email.com'),
+('1002','Maria Lopez','3102222222','c2@email.com'),
+('1003','Luisa Gomez','3103333333','c3@email.com'),
+('1004','Juan Torres','3104444444','c4@email.com'),
+('1005','Ana Gil','3105555555','c5@email.com'),
+('1006','Luis Mesa','3106666666','c6@email.com'),
+('1007','Sofia Diaz','3107777777','c7@email.com'),
+('1008','Diego Ruiz','3108888888','c8@email.com'),
+('1009','Paula Castro','3109999999','c9@email.com'),
+('1010','Andres Ochoa','3110000000','c10@email.com');
+
+INSERT INTO inventario_tienda (id_tienda, id_prenda, id_talla, id_color, cantidad, ubicacion_tienda, precio_actual, fecha_reposicion) VALUES
+(1,1,3,1,50,'Pasillo A',250000,'2025-06-01'),
+(2,2,4,2,80,'Pasillo B',120000,'2025-06-03'),
+(3,3,3,3,60,'Pasillo C',140000,'2025-06-05'),
+(4,4,4,1,45,'Pasillo D',180000,'2025-06-06'),
+(5,5,3,3,70,'Pasillo E',220000,'2025-06-08'),
+(6,6,2,5,55,'Pasillo F',160000,'2025-06-10'),
+(7,7,4,1,90,'Pasillo G',190000,'2025-06-12'),
+(8,8,3,8,40,'Pasillo H',170000,'2025-06-15'),
+(9,9,4,2,65,'Pasillo I',150000,'2025-06-18'),
+(10,10,3,4,35,'Pasillo J',290000,'2025-06-20');
+
+INSERT INTO ventas (numero_transaccion, fecha_hora, id_tienda, id_cliente, vendedor, forma_pago, total, comprobante) VALUES
+('VTA001','2025-07-01 10:15:00',1,1,'Juan Perez','Tarjeta Credito',250000,'Factura'),
+('VTA002','2025-07-01 11:30:00',2,2,'Maria Lopez','Efectivo',240000,'Factura'),
+('VTA003','2025-07-02 09:20:00',3,3,'Carlos Ruiz','Tarjeta Debito',280000,'Factura'),
+('VTA004','2025-07-02 14:10:00',4,4,'Laura Torres','Nequi',180000,'Factura'),
+('VTA005','2025-07-03 16:00:00',5,5,'Andres Diaz','Transferencia',440000,'Factura'),
+('VTA006','2025-07-03 17:40:00',6,6,'Natalia Gil','Efectivo',160000,'Factura'),
+('VTA007','2025-07-04 12:25:00',7,7,'Felipe Mesa','Tarjeta Credito',380000,'Factura'),
+('VTA008','2025-07-04 15:50:00',8,8,'Diana Castro','Tarjeta Debito',170000,'Factura'),
+('VTA009','2025-07-05 09:45:00',9,9,'Julian Ospina','Nequi',300000,'Factura'),
+('VTA010','2025-07-05 18:15:00',10,10,'Paula Morales','Transferencia',290000,'Factura');
+
+INSERT INTO detalle_venta (id_venta, id_prenda, id_talla, id_color, cantidad, precio_unitario, descuento) VALUES
+(1,1,3,1,1,250000,0), (2,2,4,2,2,120000,0), (3,3,3,3,2,140000,0), (4,4,4,1,1,180000,0), (5,5,3,3,2,220000,0),
+(6,6,2,5,1,160000,0), (7,7,4,1,2,190000,0), (8,8,3,8,1,170000,0), (9,9,4,2,2,150000,0), (10,10,3,4,1,290000,0);
+
+INSERT INTO Factura (NumeroFactura,FechaFactura,ClienteID,OrdenID,Subtotal,IVA,Total,MetodoPago,EstadoFactura,Observaciones)VALUES
+(
+    'FAC-0001',
+    '2025-07-01 10:15:00',
+    1,
+    1,
+    250000.00,
+    47500.00,
+    297500.00,
+    'Tarjeta Credito',
+    'Pagada',
+    'Factura generada desde venta VTA001'
+),
+(
+    'FAC-0002',
+    '2025-07-01 11:30:00',
+    2,
+    2,
+    240000.00,
+    45600.00,
+    285600.00,
+    'Efectivo',
+    'Pagada',
+    'Factura generada desde venta VTA002'
+);
+
+INSERT INTO Reportes
+(
+    NombreReporte,
+    TipoReporte,
+    Formato,
+    UsuarioGenerador,
+    RutaArchivo
+)
+VALUES
+(
+    'Reporte Clientes Noviembre',
+    'CLIENTES',
+    'PDF',
+    'Administrador',
+    'reportes/clientes_noviembre.pdf'
+);
+
+
+--  AUDITORÍA DE MATERIALES (MaterialesAuditoria)
+INSERT INTO MaterialesAuditoria (MaterialID, Accion, ValorAnterior, ValorNuevo, Usuario, FechaHora) VALUES
+(1, 'INSERT', NULL, 'Algodon - 25000.00', 'admin', '2025-06-01 08:15:00'),
+(2, 'INSERT', NULL, 'Lino - 30000.00', 'admin', '2025-06-01 08:20:00'),
+(3, 'UPDATE', 'Precio: 14000.00', 'Precio: 15000.00', 'santiago', '2025-06-02 09:10:00'),
+(4, 'INSERT', NULL, 'Boton Negro - 500.00', 'admin', '2025-06-02 10:05:00'),
+(5, 'UPDATE', 'StockMin: 150', 'StockMin: 200', 'santiago', '2025-06-03 11:30:00'),
+(6, 'INSERT', NULL, 'Denim - 28000.00', 'admin', '2025-06-03 14:00:00'),
+(7, 'UPDATE', 'Proveedor: Stretch SA', 'Proveedor: Stretch SAS', 'santiago', '2025-06-04 15:20:00'),
+(8, 'INSERT', NULL, 'Boton Dorado - 1200.00', 'admin', '2025-06-04 16:45:00'),
+(9, 'UPDATE', 'Precio: 42000.00', 'Precio: 45000.00', 'admin', '2025-06-05 09:50:00'),
+(10, 'INSERT', NULL, 'Lana - 35000.00', 'admin', '2025-06-05 11:15:00');
+
+-- ASSETS MULTIMEDIA (Assets)
+INSERT INTO Assets (NombreArchivo, TipoArchivo, Categoria, RutaArchivo, TamanoKB, FechaCarga, Descripcion, Estado) VALUES
+('logo_nathala.png', 'image/png', 'LOGO', 'assets/logos/logo_nathala.png', 145.50, '2025-05-01 09:00:00', 'Logo principal de la marca', 'ACTIVO'),
+('vestido_elegance.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/vestido_elegance.jpg', 520.30, '2025-05-02 10:15:00', 'Fotografía principal Vestido Elegance', 'ACTIVO'),
+('camisa_executive.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/camisa_executive.jpg', 410.80, '2025-05-02 10:30:00', 'Fotografía Camisa Executive', 'ACTIVO'),
+('sudadera_runner.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/sudadera_runner.jpg', 485.00, '2025-05-03 11:00:00', 'Fotografía Sudadera Runner', 'ACTIVO'),
+('pantalon_classic.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/pantalon_classic.jpg', 390.25, '2025-05-03 11:20:00', 'Fotografía Pantalon Classic', 'ACTIVO'),
+('chaqueta_trend.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/chaqueta_trend.jpg', 612.75, '2025-05-04 13:10:00', 'Fotografía Chaqueta Trend', 'ACTIVO'),
+('blusa_eco.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/blusa_eco.jpg', 355.40, '2025-05-04 14:00:00', 'Fotografía Blusa Eco', 'ACTIVO'),
+('hoodie_street.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/hoodie_street.jpg', 498.90, '2025-05-05 15:15:00', 'Fotografía Hoodie Street', 'ACTIVO'),
+('falda_business.jpg', 'image/jpeg', 'PRENDA', 'assets/prendas/falda_business.jpg', 370.10, '2025-05-05 16:00:00', 'Fotografía Falda Business', 'ACTIVO'),
+('vestido_romance_banner.png', 'image/png', 'COLECCION', 'assets/colecciones/vestido_romance_banner.png', 820.60, '2025-05-06 17:30:00', 'Banner de colección y prenda Romance', 'ACTIVO');
+
+-- RELACIÓN ASSETS - PRENDA (AssetsPrenda)
+-- Nota: Si en tu DDL la columna se llama id_prenda en lugar de PrendaID, cámbiala a id_prenda.
+INSERT INTO AssetsPrenda (AssetID, PrendaID) VALUES
+(2, 1),
+(3, 2),
+(4, 3),
+(5, 4),
+(6, 5),
+(7, 6),
+(8, 7),
+(9, 8),
+(10, 9),
+(10, 10);
+
+-- HISTORIAL DE REPORTES (HistorialReportes)
+-- Nota: Solo existe 1 ReporteID=1 en el seed original; si insertas más filas en Reportes, puedes variar ReporteID.
+INSERT INTO HistorialReportes (ReporteID, FechaConsulta, Usuario) VALUES
+(1, '2025-11-01 08:30:00', 'Administrador'),
+(1, '2025-11-02 09:15:00', 'Santiago'),
+(1, '2025-11-03 10:05:00', 'Administrador'),
+(1, '2025-11-04 11:40:00', 'Laura'),
+(1, '2025-11-05 14:20:00', 'Santiago'),
+(1, '2025-11-06 15:10:00', 'Administrador'),
+(1, '2025-11-07 16:00:00', 'Carlos'),
+(1, '2025-11-08 09:45:00', 'Santiago'),
+(1, '2025-11-09 13:25:00', 'Administrador'),
+(1, '2025-11-10 17:50:00', 'Laura');
+
+-- 3. INSERT DE 10 DESPACHOS
+INSERT INTO despachos (id_cliente, id_orden, id_venta, direccion, pais, departamento, ciudad, observacion, telefono, estado_despacho, fecha_despacho) VALUES
+(1, 1, 1, 'Cra 43A # 14-27 Apto 502, El Poblado', 'Colombia', 'Antioquia', 'Medellín', 'Entregar en portería con autorización del cliente', '3001112233', 'Entregado', '2025-07-02 10:30:00'),
+(2, 2, 2, 'Calle 37 Sur # 41-18, Barrio Mesa', 'Colombia', 'Antioquia', 'Envigado', 'Llamar 15 minutos antes de llegar', '3002223344', 'En tránsito', '2025-07-02 14:15:00'),
+(3, 3, 3, 'Av. El Dorado # 68C-61 Torre 2', 'Colombia', 'Cundinamarca', 'Bogotá', 'Horario de recepción de 8:00 am a 5:00 pm', '3013334455', 'Entregado', '2025-07-03 09:45:00'),
+(4, 4, 4, 'Calle 50 # 52-10, Centro', 'Colombia', 'Antioquia', 'Itagüí', 'Local comercial esquina, preguntar por encargado', '3024445566', 'Preparando', '2025-07-03 16:20:00'),
+(5, 5, 5, 'Cra 54 # 72-80, El Prado', 'Colombia', 'Atlántico', 'Barranquilla', 'Empaque especial para regalo incluido', '3045556677', 'Pendiente', '2025-07-04 11:00:00'),
+(6, 6, 6, 'Av. Sexta Norte # 28N-45', 'Colombia', 'Valle del Cauca', 'Cali', 'Entregar únicamente al titular de la factura', '3056667788', 'En tránsito', '2025-07-04 15:10:00'),
+(7, 7, 7, 'Diag. 51 # 32-90, Niquía', 'Colombia', 'Antioquia', 'Bello', 'Unidad residencial Torre 4 Apto 1103', '3107778899', 'Entregado', '2025-07-05 10:05:00'),
+(8, 8, 8, 'Calle 34 # 24-15, Cañaveral', 'Colombia', 'Santander', 'Floridablanca', 'Dejar en recepción si no se encuentra en casa', '3118889900', 'Pendiente', '2025-07-05 13:40:00'),
+(9, 9, 9, 'Cra 7 # 19-30, Centro', 'Colombia', 'Risaralda', 'Pereira', 'Verificar estado del sello de seguridad al recibir', '3129990011', 'Preparando', '2025-07-06 09:25:00'),
+(10, 10, 10, 'Calle 10 # 4-22, Bocagrande', 'Colombia', 'Bolívar', 'Cartagena', 'Entrega urgente antes del mediodía', '3130001122', 'Pendiente', '2025-07-06 17:00:00');
+-- =========================================================================
+-- SECCIÓN 4: CONSULTAS Y REPORTES
+-- =========================================================================
+
+-- Consultas básicas y condicionales
+SELECT * FROM prendas WHERE precio_venta > 180000;
+SELECT * FROM prendas WHERE categoria='Vestido' AND linea='Formal';
+SELECT * FROM prendas WHERE categoria='Camisa' OR categoria='Blusa';
+SELECT * FROM ventas WHERE total BETWEEN 150000 AND 300000;
+SELECT * FROM colores WHERE nombre_color IN ('Negro','Blanco','Azul');
+SELECT * FROM clientes WHERE nombre LIKE '%Maria%';
+SELECT * FROM ventas WHERE id_cliente IS NULL;
+
+-- Ordenamiento y límites
+SELECT * FROM prendas ORDER BY precio_venta DESC;
+SELECT * FROM prendas ORDER BY precio_venta DESC LIMIT 5;
+
+-- Funciones de agregación simples
+SELECT COUNT(*) AS total_clientes FROM clientes;
+SELECT SUM(total) AS ventas_totales FROM ventas;
+SELECT AVG(total) AS promedio_ventas FROM ventas;
+SELECT MAX(total) AS venta_mayor FROM ventas;
+SELECT MIN(total) AS venta_menor FROM ventas;
+
+-- Joins y Agrupaciones
+SELECT t.nombre, COUNT(v.id_venta) AS numero_ventas, SUM(v.total) AS ingresos
+FROM tiendas t
+INNER JOIN ventas v ON t.id_tienda = v.id_tienda
+GROUP BY t.nombre;
+
+-- Agrupación por fechas
+SELECT YEAR(fecha_hora) AS anio, MONTH(fecha_hora) AS mes, COUNT(*) AS cantidad_ventas
+FROM ventas
+GROUP BY YEAR(fecha_hora), MONTH(fecha_hora);
+
+-- Subconsultas y Top ventas
+SELECT * FROM prendas WHERE id_prenda IN (SELECT id_prenda FROM detalle_venta);
+SELECT * FROM inventario_tienda WHERE cantidad < 50;
+
+SELECT p.nombre, SUM(dv.cantidad) AS total_vendido
+FROM detalle_venta dv
+INNER JOIN prendas p ON dv.id_prenda = p.id_prenda
+GROUP BY p.nombre
+ORDER BY total_vendido DESC
+LIMIT 5;
+
+
+-- =========================================================================
+-- SECCIÓN 5: FUNCIONES PERSONALIZADAS
+-- =========================================================================
+
+DELIMITER $$
+
+CREATE FUNCTION fn_analisis_precio(precio DECIMAL(10,2))
+RETURNS DECIMAL(20,2)
+DETERMINISTIC
+BEGIN
+    DECLARE resultado DECIMAL(20,2);
+    SET resultado = POWER(precio, 2);
+    RETURN resultado;
+END$$
+
+CREATE FUNCTION CalcularPrecioConIVA(precio DECIMAL(10,2))
+RETURNS DECIMAL(12,2)
+DETERMINISTIC
+BEGIN
+    DECLARE precio_final DECIMAL(12,2);
+    SET precio_final = precio * 1.19;
+    RETURN precio_final;
+END$$
+
+DELIMITER ;
+
+
+-- =========================================================================
+-- SECCIÓN 6: TRIGGERS Y PROCEDIMIENTOS ALMACENADOS
+-- =========================================================================
+
+DROP TRIGGER IF EXISTS validar_material_antes_insertar;
+
+DELIMITER $$
+
+CREATE TRIGGER validar_material_antes_insertar
+BEFORE INSERT ON materiales
+FOR EACH ROW
+BEGIN
+    IF NEW.precio_unitario < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error: El precio del material no puede ser negativo';
+    END IF;
+
+    IF NEW.nombre IS NULL OR TRIM(NEW.nombre) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error: El nombre del material es obligatorio';
+    END IF;
+
+    IF NEW.stock_minimo < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error: El stock mínimo no puede ser negativo';
+    END IF;
+
+    SET NEW.nombre = CONCAT(
+        UPPER(SUBSTRING(TRIM(NEW.nombre), 1, 1)),
+        LOWER(SUBSTRING(TRIM(NEW.nombre), 2))
+    );
+END$$
+
+CREATE PROCEDURE CrearNuevaColeccion(
+    IN p_nombre VARCHAR(100),
+    IN p_temporada VARCHAR(50),
+    IN p_anio INT,
+    IN p_concepto TEXT,
+    IN p_segmento VARCHAR(100),
+    IN p_fecha_lanzamiento DATE,
+    IN p_responsable VARCHAR(100),
+    IN p_estado VARCHAR(50),
+    IN p_id_disenador INT
+)
+BEGIN
+    INSERT INTO colecciones(
+        nombre, temporada, anio, concepto_creativo, segmento_objetivo, 
+        fecha_lanzamiento, responsable_creativo, estado, id_disenador
+    )
+    VALUES(
+        p_nombre, p_temporada, p_anio, p_concepto, p_segmento, 
+        p_fecha_lanzamiento, p_responsable, p_estado, p_id_disenador
+    );
+END$$
+
+DELIMITER ;
+------
+
+
+SHOW TABLES;
